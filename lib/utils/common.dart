@@ -98,6 +98,10 @@ bool isMacOS = Platform.isMacOS;
 bool isWindows = Platform.isWindows;
 bool isLinux = Platform.isLinux;
 
+/// 鸿蒙（ohos）平台上 Dart 的 [Platform.operatingSystem] 会返回 'ohos'。
+/// Flutter 的 [Platform] 没有预置 ohos 常量，这里按字符串判断。
+bool isOhos = Platform.operatingSystem == 'ohos';
+
 bool get isDesktop => isMacOS || isWindows || isLinux;
 
 String formatNumber(int number, {int decimalDigits = 0}) {

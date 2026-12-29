@@ -6,7 +6,9 @@ version: 1.2.10+2
 
 environment:
   sdk: ">=3.14.0 <4.0.0"
-  flutter: 3.50.1
+  # 上游 1.2.9 要求 Flutter 3.50.1；鸿蒙 Flutter 发布线 tag 带 +ohos 后缀（如 3.50.0+ohos-...），
+  # 精确 3.50.1 会拦掉，故放宽为 >=3.50.0。实际版本在 .tooling/flutter 升级后确定（见 PORTING_NOTES）。
+  flutter: ">=3.50.0"
 
 dependencies:
   flutter:
@@ -57,6 +59,41 @@ dependencies:
   cached_network_image_ce: ^4.12.0
   socks5_proxy: ^2.1.1
   dynamic_app_icon_flutter_plus: ^2.2.1
+
+# 鸿蒙（OHOS）适配：官方的 federated 插件在 CPF-Flutter/flutter_packages 里，
+# 主包 pubspec 已带 `ohos: default_package: xxx_ohos`，只需把主包指到带 ohos 实现的分支。
+# 详见 PORTING_NOTES.md「鸿蒙适配情况」表。
+dependency_overrides:
+  shared_preferences:
+    git:
+      url: https://gitcode.com/CPF-Flutter/flutter_packages.git
+      path: packages/shared_preferences/shared_preferences
+      ref: oh-3.44.9-release
+  shared_preferences_ohos:
+    git:
+      url: https://gitcode.com/CPF-Flutter/flutter_packages.git
+      path: packages/shared_preferences/shared_preferences_ohos
+      ref: oh-3.44.9-release
+  # path_provider 在 3.44.9 分支上还没有 ohos 实现，退回官方的 2.1.5 适配分支
+  path_provider:
+    git:
+      url: https://gitcode.com/CPF-Flutter/flutter_packages.git
+      path: packages/path_provider/path_provider
+      ref: br_path_provider-v2.1.5_ohos
+  path_provider_ohos:
+    git:
+      url: https://gitcode.com/CPF-Flutter/flutter_packages.git
+      path: packages/path_provider/path_provider_ohos
+      ref: br_path_provider-v2.1.5_ohos
+
+# 鸿蒙（OHOS）在 Flutter 3.50 native_assets 中以 targetOS=linux 传入；
+# nativeapi（cnativeapi）仅用于桌面端窗口标题栏（isDesktop），OHOS 运行时不会调用，
+# 跳过其 linux 原生构建以避免在 Windows 交叉构建时找 pkg-config / gtk+-3.0 报错。
+hooks:
+  user_defines:
+    cnativeapi:
+      skip_platforms:
+        - linux
 
 dev_dependencies:
   flutter_test:

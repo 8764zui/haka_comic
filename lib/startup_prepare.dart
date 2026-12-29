@@ -23,9 +23,9 @@ class StartupPrepare {
   /// 初始化
   static Future<List<void>> prepare() async {
     await Future.wait([
-      AppConf.initialize(),
-      SetupConf.initialize(),
-      RustLib.init(),
+      _guard('AppConf', AppConf.initialize),
+      _guard('SetupConf', SetupConf.initialize),
+      _initializeRustLib(),
     ]);
 
     await _recoverPendingDownloadStorageOperations();
@@ -35,17 +35,47 @@ class StartupPrepare {
     appProxyController.start();
 
     return Future.wait([
-      HistoryHelper().initialize(),
-      ImagesHelper().initialize(),
-      ReadRecordHelper().initialize(),
+      _guard('HistoryHelper', () => HistoryHelper().initialize()),
+      _guard('ImagesHelper', () => ImagesHelper().initialize()),
+      _guard('ReadRecordHelper', () => ReadRecordHelper().initialize()),
       _initializeBackgroundDownloader(),
-      TagBlockHelper().initialize(),
-      WordBlockHelper().initialize(),
-      DownloadTaskHelper().initialize(),
-      LocalFavoritesHelper().initialize(),
+      _guard('TagBlockHelper', () => TagBlockHelper().initialize()),
+      _guard('WordBlockHelper', () => WordBlockHelper().initialize()),
+      _guard('DownloadTaskHelper', () => DownloadTaskHelper().initialize()),
+      _guard('LocalFavoritesHelper', () => LocalFavoritesHelper().initialize()),
       if (isAndroid) FlutterDisplayMode.setHighRefreshRate(),
-      Log.initialize(),
+      _guard('Log', Log.initialize),
     ]);
+  }
+}
+
+/// 单个初始化步骤失败（比如鸿蒙上 sqlite3 原生库暂时加载不了）不应该阻断启动：
+/// 之前的写法是整个 Future.wait 一起失败，导致 runApp 永远不执行 —— 也就是纯白屏。
+Future<void> _guard(String name, Future<void> Function() body) async {
+  try {
+    await body();
+  } catch (error, stackTrace) {
+    Log.e(
+      'Startup step failed: $name (应用继续启动)',
+      error: error,
+      stackTrace: stackTrace,
+    );
+  }
+}
+
+
+/// 鸿蒙（ohos）上暂时没有 rust_lib_haka_comic 的原生库（cargokit 不支持 ohos 目标），
+/// 加载失败不应阻断启动：只有「导出 PDF/ZIP」会受影响，调用处已有 try/catch。
+/// 等阶段 4 补上 aarch64-unknown-linux-ohos 交叉编译后再打开。
+Future<void> _initializeRustLib() async {
+  try {
+    await RustLib.init();
+  } catch (error, stackTrace) {
+    Log.e(
+      'RustLib initialization failed, export features disabled',
+      error: error,
+      stackTrace: stackTrace,
+    );
   }
 }
 

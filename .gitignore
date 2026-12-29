@@ -48,3 +48,10 @@ app.*.map.json
 .appdata/
 .claude/
 docs/
+
+# 本地工具链（Flutter 鸿蒙版，1~2GB，不入库）
+.tooling/
+
+# ohos 构建产物里的原生库（由构建自动生成）
+ohos/entry/libs/
+.security/
